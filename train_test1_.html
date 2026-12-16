@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кібер-Дресирувальник (Тест зі звуком)</title>
+    <style>
+        :root {
+            --bg: #0b0f14;
+            --panel: #131a22;
+            --border: #263545;
+            --text: #d7e3f0;
+            --muted: #7f95a8;
+            --accent: #00e5ff;
+            --green: #00e676;
+            --yellow: #ffea00;
+            --red: #ff1744;
+        }
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0; padding: 14px;
+            background: var(--bg); color: var(--text);
+            font-family: 'Consolas', 'Segoe UI', monospace;
+            transition: background-color 0.08s;
+        }
+        body.beep-flash { background-color: #4f0012; }
+        .container {
+            max-width: 600px; margin: 0 auto;
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px;
+        }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+        }
+        .title { color: var(--accent); font-weight: bold; font-size: 1.05rem; }
+        .box {
+            background: #080b0f; border: 1px solid var(--border);
+            border-radius: 8px; padding: 12px; margin-bottom: 12px;
+        }
+        .cmd-display {
+            text-align: center; padding: 16px 10px;
+        }
+        .cmd-title { font-size: 1.8rem; font-weight: bold; margin: 6px 0; color: var(--accent); }
+        .cmd-sub { font-size: 0.95rem; color: var(--muted); }
+        .btn {
+            background: #1e2a38; color: var(--text);
+            border: 1px solid var(--border); border-radius: 6px;
+            padding: 10px 14px; font-family: inherit; font-size: 0.92rem;
+            cursor: pointer; font-weight: bold;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background: #006064; border-color: var(--accent); color: white; }
+        .btn-stop { background: var(--red); border-color: #ff5252; color: white; }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .meter-row {
+            display: flex; justify-content: space-between; font-size: 0.85rem; margin-top: 6px;
+        }
+        .bar-bg {
+            width: 100%; height: 12px; background: #1c2530;
+            border-radius: 6px; overflow: hidden; margin-top: 4px;
+        }
+        .bar-fill {
+            height: 100%; width: 0%; background: var(--green); transition: width 0.08s;
+        }
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.85rem; margin-bottom: 8px; gap: 8px;
+        }
+        input[type="number"] {
+            width: 64px; background: #080b0f; color: white;
+            border: 1px solid var(--border); border-radius: 4px; padding: 4px; text-align: center;
+        }
+        .checks-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.84rem;
+        }
+        .log {
+            background: #05070a; border: 1px solid #1a232e;
+            height: 120px; overflow-y: auto; padding: 8px;
+            font-size: 0.78rem; color: #819ca9; border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="title">🎯 КІБЕР-ТРЕНЕР // ТЕСТ «ПІК»</div>
+        <button class="btn btn-stop" onclick="stopSession()">⛔ СТОП</button>
+    </div>
+
+    <!-- Step 1: Sensors & Calibration -->
+    <div class="box">
+        <button id="btnInitSensors" class="btn btn-primary" style="width:100%;" onclick="initSensors()">
+            📡 1. УВІМКНУТИ ДАТЧИКИ ТА ГОЛОС
+        </button>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:6px; text-align:center;">
+            Закріпіть телефон на грудях. Потім зафіксуйте 2 базові пози:
+        </div>
+        <div class="btn-grid">
+            <button id="btnCalVert" class="btn" disabled onclick="calibrate('vertical')">🧍 2. Це ВЕРТИКАЛЬ</button>
+            <button id="btnCalHoriz" class="btn" disabled onclick="calibrate('horizontal')">🐾 3. Це ГОРИЗОНТАЛЬ</button>
+        </div>
+        <div id="calStatus" style="font-size:0.82rem; color:var(--yellow); margin-top:8px; text-align:center;">
+            Очікування запуску датчиків...
+        </div>
+    </div>
+
+    <!-- Current Command Display -->
+    <div class="box cmd-display">
+        <div id="phaseBadge" style="font-size:0.85rem; color:var(--muted);">РЕЖИМ ОЧІКУВАННЯ</div>
+        <div id="cmdTitle" class="cmd-title">ГОТОВИЙ</div>
+        <div id="cmdSub" class="cmd-sub">Откалібруйте пози і натисніть «Старт»</div>
+        <div style="margin-top:10px; font-size:0.9rem;">
+            Порушень (ПІК): <strong id="beepCount" style="color:var(--red)">0</strong>
+        </div>
+    </div>
+
+    <!-- Start Button -->
+    <div style="margin-bottom:12px;">
+        <button id="btnStart" class="btn btn-primary" style="width:100%; padding:14px; font-size:1.05rem;" disabled onclick="startSession()">
+            ▶ СТАРТ ТЕСТОВОГО ТРЕНУВАННЯ
+        </button>
+    </div>
+
+    <!-- Live Sensor Telemetry -->
+    <div class="box">
+        <div style="font-size:0.85rem; color:var(--accent); font-weight:bold;">📊 ЖИВІ ПОКАЗНИКИ (На грудях)</div>
+        <div class="meter-row">
+            <span>Відхилення від ВЕРТИКАЛІ:</span>
+            <strong id="angVertText">--°</strong>
+        </div>
+        <div class="meter-row">
+            <span>Відхилення від УКЛОНУ (45°):</span>
+            <strong id="angBowText">--°</strong>
+        </div>
+        <div class="meter-row">
+            <span>Відхилення від ГОРИЗОНТАЛІ:</span>
+            <strong id="angHorizText">--°</strong>
+        </div>
+        <div class="meter-row" style="margin-top:8px;">
+            <span>Різкість руху / тряска:</span>
+            <strong id="motionText">0.00</strong>
+        </div>
+        <div class="bar-bg"><div id="motionBar" class="bar-fill"></div></div>
+    </div>
+
+    <!-- Threshold Settings -->
+    <div class="box">
+        <div style="font-size:0.85rem; color:var(--accent); font-weight:bold; margin-bottom:8px;">⚙ НАЛАШТУВАННЯ ЧУТЛИВОСТІ</div>
+        <div class="setting-row">
+            <span>Допуск кута пози (± градусів):</span>
+            <input type="number" id="angleTol" value="22" min="8" max="45">
+        </div>
+        <div class="setting-row">
+            <span>Поріг руху для «ЗАМРИ» (менше = суворіше):</span>
+            <input type="number" id="freezeThresh" value="0.9" min="0.2" max="5" step="0.1">
+        </div>
+        <div class="setting-row">
+            <span>Поріг різкості для «ПОВІЛЬНИЙ ХІД»:</span>
+            <input type="number" id="slowThresh" value="2.8" min="1" max="12" step="0.2">
+        </div>
+        <div class="setting-row">
+            <span>Час на перехід у нову позу (сек):</span>
+            <input type="number" id="graceSec" value="4" min="2" max="10">
+        </div>
+        <div class="setting-row">
+            <span>Тривалість однієї команди (сек):</span>
+            <input type="number" id="cmdDurSec" value="15" min="6" max="60">
+        </div>
+
+        <div style="font-size:0.82rem; color:var(--muted); margin:8px 0 6px;">Активні команди:</div>
+        <div class="checks-grid">
+            <label><input type="checkbox" class="cmd-chk" value="VERTICAL" checked> 🧍 Вертикально</label>
+            <label><input type="checkbox" class="cmd-chk" value="HORIZONTAL" checked> 🐾 Горизонтально</label>
+            <label><input type="checkbox" class="cmd-chk" value="BOW" checked> 🙇 Уклін (45°)</label>
+            <label><input type="checkbox" class="cmd-chk" value="FREEZE" checked> 🗿 Замри</label>
+            <label><input type="checkbox" class="cmd-chk" value="SLOW" checked> 🐢 Повільний хід</label>
+        </div>
+    </div>
+
+    <div id="logBox" class="log"></div>
+</div>
+
+<script>
+    // ==========================================
+    // AUDIO ("ПІК") & VOICE SYNTHESIS
+    // ==========================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playBeep(freq = 950, duration = 0.22, type = 'square') {
+        try {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    function speak(text) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'uk-UA';
+            u.rate = 1.05;
+            speechSynthesis.speak(u);
+        } catch(e) {}
+    }
+
+    function log(msg, color = '#819ca9') {
+        const box = document.getElementById('logBox');
+        const t = new Date().toLocaleTimeString();
+        box.innerHTML = `<div style="color:${color}">[${t}] ${msg}</div>` + box.innerHTML;
+    }
+
+    // ==========================================
+    // 3D GRAVITY VECTOR & MOTION SENSORS
+    // ==========================================
+    let sensorsActive = false;
+    let curG = { x: 0, y: 0, z: 0 };
+    let smoothG = null;
+    let smoothMotion = 0;
+    let prevRawG = null;
+
+    let vecVertical = null;
+    let vecHorizontal = null;
+    let vecBow = null;
+
+    function normalize(v) {
+        const len = Math.sqrt(v.x*v.x + v.y*v.y + v.z*v.z) || 1;
+        return { x: v.x / len, y: v.y / len, z: v.z / len };
+    }
+
+    function angleBetween(v1, v2) {
+        if (!v1 || !v2) return null;
+        const dot = Math.max(-1, Math.min(1, v1.x*v2.x + v1.y*v2.y + v1.z*v2.z));
+        return Math.acos(dot) * (180 / Math.PI);
+    }
+
+    async function initSensors() {
+        try {
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                await DeviceMotionEvent.requestPermission();
+            }
+        } catch (e) {}
+
+        // Розблокуємо звук по кліку
+        playBeep(500, 0.08, 'sine');
+        speak('Датчики активовано');
+
+        if (!sensorsActive) {
+            window.addEventListener('devicemotion', onMotion);
+            sensorsActive = true;
+        }
+
+        document.getElementById('btnInitSensors').innerText = '✅ Датчики працюють';
+        document.getElementById('btnInitSensors').disabled = true;
+        document.getElementById('btnCalVert').disabled = false;
+        document.getElementById('btnCalHoriz').disabled = false;
+        document.getElementById('calStatus').innerText = 'Тепер зафіксуйте Вертикаль і Горизонталь';
+        log('📡 Датчики увімкнено. Очікування калібрування.', '#00e5ff');
+    }
+
+    function onMotion(e) {
+        const g = e.accelerationIncludingGravity;
+        if (!g || g.x === null) return;
+
+        curG = { x: g.x, y: g.y, z: g.z };
+        const normG = normalize(curG);
+
+        if (!smoothG) smoothG = { ...normG };
+        else {
+            const a = 0.3; // згладжування нахилу
+            smoothG = normalize({
+                x: smoothG.x * (1 - a) + normG.x * a,
+                y: smoothG.y * (1 - a) + normG.y * a,
+                z: smoothG.z * (1 - a) + normG.z * a
+            });
+        }
+
+        // Розрахунок різкості руху (тряски)
+        let instMotion = 0;
+        if (e.acceleration && e.acceleration.x !== null) {
+            instMotion = Math.sqrt(e.acceleration.x**2 + e.acceleration.y**2 + e.acceleration.z**2);
+        } else if (prevRawG) {
+            instMotion = Math.sqrt((g.x - prevRawG.x)**2 + (g.y - prevRawG.y)**2 + (g.z - prevRawG.z)**2);
+        }
+        prevRawG = { x: g.x, y: g.y, z: g.z };
+        smoothMotion = smoothMotion * 0.65 + instMotion * 0.35;
+
+        updateTelemetryUI();
+    }
+
+    function calibrate(type) {
+        if (!smoothG) {
+            alert('Немає даних із датчиків. Перевірте, чи відкрито сайт по HTTPS.');
+            return;
+        }
+        if (type === 'vertical') {
+            vecVertical = { ...smoothG };
+            document.getElementById('btnCalVert').innerText = '✅ Вертикаль є';
+            log('🧍 Вертикальне положення зафіксовано.', '#00e676');
+            playBeep(660, 0.1, 'sine');
+        } else {
+            vecHorizontal = { ...smoothG };
+            document.getElementById('btnCalHoriz').innerText = '✅ Горизонталь є';
+            log('🐾 Горизонтальне положення зафіксовано.', '#00e676');
+            playBeep(660, 0.1, 'sine');
+        }
+
+        if (vecVertical && vecHorizontal) {
+            // Автоматично рахуємо Уклін 45° між вертикаллю та горизонталлю
+            vecBow = normalize({
+                x: vecVertical.x + vecHorizontal.x,
+                y: vecVertical.y + vecHorizontal.y,
+                z: vecVertical.z + vecHorizontal.z
+            });
+            document.getElementById('calStatus').innerHTML = '<span style="color:var(--green)">✅ Калібрування готове! Можна стартувати.</span>';
+            document.getElementById('btnStart').disabled = false;
+        }
+    }
+
+    function updateTelemetryUI() {
+        const aV = angleBetween(smoothG, vecVertical);
+        const aB = angleBetween(smoothG, vecBow);
+        const aH = angleBetween(smoothG, vecHorizontal);
+
+        document.getElementById('angVertText').innerText  = aV !== null ? `${aV.toFixed(0)}°` : '--°';
+        document.getElementById('angBowText').innerText   = aB !== null ? `${aB.toFixed(0)}°` : '--°';
+        document.getElementById('angHorizText').innerText = aH !== null ? `${aH.toFixed(0)}°` : '--°';
+        document.getElementById('motionText').innerText   = smoothMotion.toFixed(2);
+
+        const bar = document.getElementById('motionBar');
+        bar.style.width = `${Math.min(100, smoothMotion * 18)}%`;
+        const fThresh = parseFloat(document.getElementById('freezeThresh').value) || 0.9;
+        bar.style.background = smoothMotion > fThresh ? 'var(--red)' : 'var(--green)';
+    }
+
+    // ==========================================
+    // TRAINER LOOP (NO COYOTE - AUDIO ONLY)
+    // ==========================================
+    let isRunning = false;
+    let currentCmd = null;
+    let inGracePeriod = false;
+    let checkInterval = null;
+    let cmdTimeout = null;
+    let graceTimeout = null;
+    let violationCooldown = 0;
+    let badPoseTicks = 0;
+    let beepCounter = 0;
+    let wakeLock = null;
+
+    const CMD_INFO = {
+        VERTICAL:   { label: 'ВЕРТИКАЛЬНО!', voice: 'Команда: Вертикально!', sub: 'Тримайте спину рівно' },
+        HORIZONTAL: { label: 'ГОРИЗОНТАЛЬНО!', voice: 'Команда: Горизонтально!', sub: 'На чотири або лежачи' },
+        BOW:        { label: 'УКЛІН!', voice: 'Команда: Уклін!', sub: 'Тримайте нахил 45 градусів' },
+        FREEZE:     { label: 'ЗАМРИ!', voice: 'Команда: Замри! Не рухайся!', sub: 'Будь-який рух заборонено' },
+        SLOW:       { label: 'ПОВІЛЬНИЙ ХІД!', voice: 'Режим: Повільний хід!', sub: 'Рухайтесь плавно, без різких рухів' }
+    };
+
+    async function requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+        } catch(e) {}
+    }
+    function releaseWakeLock() {
+        try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e) {}
+    }
+
+    function startSession() {
+        const enabled = Array.from(document.querySelectorAll('.cmd-chk:checked')).map(c => c.value);
+        if (enabled.length === 0) { alert('Оберіть хоча б одну команду!'); return; }
+
+        isRunning = true;
+        beepCounter = 0;
+        document.getElementById('beepCount').innerText = '0';
+        document.getElementById('btnStart').disabled = true;
+        requestWakeLock();
+        log('▶ Тестове тренування розпочато (тільки звук ПІК).', '#00e676');
+
+        if (checkInterval) clearInterval(checkInterval);
+        checkInterval = setInterval(monitorTick, 100);
+
+        issueNextCommand();
+    }
+
+    function stopSession() {
+        isRunning = false;
+        inGracePeriod = false;
+        currentCmd = null;
+        if (checkInterval) clearInterval(checkInterval);
+        if (cmdTimeout) clearTimeout(cmdTimeout);
+        if (graceTimeout) clearTimeout(graceTimeout);
+        releaseWakeLock();
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+        document.getElementById('btnStart').disabled = !(vecVertical && vecHorizontal);
+        document.getElementById('phaseBadge').innerText = 'ЗУПИНЕНО';
+        document.getElementById('phaseBadge').style.color = 'var(--muted)';
+        document.getElementById('cmdTitle').innerText = 'ПАУЗА';
+        document.getElementById('cmdTitle').style.color = 'var(--accent)';
+        document.getElementById('cmdSub').innerText = 'Натисніть Старт для продовження';
+        log('⛔ Тест зупинено.', '#ffea00');
+    }
+
+    function issueNextCommand() {
+        if (!isRunning) return;
+        const enabled = Array.from(document.querySelectorAll('.cmd-chk:checked')).map(c => c.value);
+        // Намагаємося не повторювати ту саму команду двічі поспіль
+        let pool = enabled.filter(c => c !== currentCmd);
+        if (pool.length === 0) pool = enabled;
+
+        currentCmd = pool[Math.floor(Math.random() * pool.length)];
+        const info = CMD_INFO[currentCmd];
+
+        const graceSec = parseInt(document.getElementById('graceSec').value) || 4;
+        const durSec = parseInt(document.getElementById('cmdDurSec').value) || 15;
+
+        inGracePeriod = true;
+        badPoseTicks = 0;
+
+        document.getElementById('phaseBadge').innerText = `⏳ ПЕРЕХІД (${graceSec}с)...`;
+        document.getElementById('phaseBadge').style.color = 'var(--yellow)';
+        document.getElementById('cmdTitle').innerText = info.label;
+        document.getElementById('cmdTitle').style.color = 'var(--yellow)';
+        document.getElementById('cmdSub').innerText = info.sub;
+
+        speak(info.voice);
+        log(`📢 Команда: ${info.label} (пауза ${graceSec}с)`, '#00e5ff');
+
+        graceTimeout = setTimeout(() => {
+            if (!isRunning) return;
+            inGracePeriod = false;
+            playBeep(520, 0.08, 'sine'); // Тихий сигнал, що контроль увімкнувся!
+            document.getElementById('phaseBadge').innerText = '👁 КОНТРОЛЬ АКТИВНИЙ!';
+            document.getElementById('phaseBadge').style.color = 'var(--green)';
+            document.getElementById('cmdTitle').style.color = 'var(--green)';
+
+            cmdTimeout = setTimeout(issueNextCommand, durSec * 1000);
+        }, graceSec * 1000);
+    }
+
+    function triggerViolation(reason) {
+        if (violationCooldown > 0) return;
+        violationCooldown = 9; // 900мс пауза між сигналами ПІК
+        beepCounter++;
+        document.getElementById('beepCount').innerText = beepCounter;
+
+        playBeep(980, 0.25, 'square');
+        document.body.classList.add('beep-flash');
+        setTimeout(() => document.body.classList.remove('beep-flash'), 220);
+
+        log(`🔊 ПІК! (${reason})`, '#ff1744');
+    }
+
+    function monitorTick() {
+        if (!isRunning || inGracePeriod || !smoothG) return;
+        if (violationCooldown > 0) violationCooldown--;
+
+        const tol = parseFloat(document.getElementById('angleTol').value) || 22;
+        const freezeT = parseFloat(document.getElementById('freezeThresh').value) || 0.9;
+        const slowT = parseFloat(document.getElementById('slowThresh').value) || 2.8;
+
+        let violatedReason = null;
+
+        if (currentCmd === 'VERTICAL') {
+            const ang = angleBetween(smoothG, vecVertical);
+            if (ang > tol) badPoseTicks++; else badPoseTicks = 0;
+            if (badPoseTicks >= 3) violatedReason = `Не вертикально (${ang.toFixed(0)}°)`;
+        } else if (currentCmd === 'HORIZONTAL') {
+            const ang = angleBetween(smoothG, vecHorizontal);
+            if (ang > tol) badPoseTicks++; else badPoseTicks = 0;
+            if (badPoseTicks >= 3) violatedReason = `Не горизонтально (${ang.toFixed(0)}°)`;
+        } else if (currentCmd === 'BOW') {
+            const ang = angleBetween(smoothG, vecBow);
+            if (ang > tol) badPoseTicks++; else badPoseTicks = 0;
+            if (badPoseTicks >= 3) violatedReason = `Неправильний уклін (${ang.toFixed(0)}°)`;
+        } else if (currentCmd === 'FREEZE') {
+            if (smoothMotion > freezeT) violatedReason = `Рух на ЗАМРИ (${smoothMotion.toFixed(2)})`;
+        } else if (currentCmd === 'SLOW') {
+            if (smoothMotion > slowT) violatedReason = `Занадто різкий рух (${smoothMotion.toFixed(2)})`;
+        }
+
+        if (violatedReason) {
+            triggerViolation(violatedReason);
+        }
+    }
+</script>
+</body>
+</html>
