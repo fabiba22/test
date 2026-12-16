@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест датчиків телефону</title>
+    <style>
+        body {
+            margin: 0; padding: 18px;
+            background: #0b0f14; color: #d7e3f0;
+            font-family: 'Consolas', monospace;
+        }
+        .card {
+            max-width: 520px; margin: 0 auto;
+            background: #131a22; border: 1px solid #263545;
+            border-radius: 10px; padding: 18px;
+        }
+        h2 { margin-top: 0; color: #00e5ff; font-size: 1.2rem; }
+        .btn {
+            width: 100%; padding: 14px; margin-bottom: 12px;
+            background: #006064; color: white; font-family: inherit;
+            font-size: 1rem; font-weight: bold;
+            border: 1px solid #00e5ff; border-radius: 8px; cursor: pointer;
+        }
+        .box {
+            background: #080b0f; border: 1px solid #1e2a36;
+            padding: 12px; border-radius: 6px; margin-bottom: 12px;
+            font-size: 0.88rem; line-height: 1.6;
+        }
+        .ok { color: #00e676; font-weight: bold; }
+        .warn { color: #ffea00; font-weight: bold; }
+        .bad { color: #ff1744; font-weight: bold; }
+        .bar-bg { width: 100%; height: 14px; background: #1c2530; border-radius: 7px; overflow: hidden; margin-top: 6px; }
+        .bar-fill { width: 0%; height: 100%; background: #00e676; transition: width 0.08s; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>📱 ДІАГНОСТИКА ДАТЧИКІВ ТЕЛЕФОНУ</h2>
+
+    <button class="btn" onclick="startTest()">▶ ЗАПУСТИТИ ТЕСТ ДАТЧИКІВ І ГОЛОСУ</button>
+
+    <div class="box" id="envBox">Натисніть кнопку вище для перевірки...</div>
+
+    <div class="box">
+        <div><strong>1. Акселерометр / Гравітація (нахил):</strong></div>
+        <div>Подій отримано: <span id="motionCount" class="warn">0</span></div>
+        <div>X: <span id="gx">0</span> | Y: <span id="gy">0</span> | Z: <span id="gz">0</span></div>
+        <div style="margin-top:6px;">Різкість руху / тряски: <strong id="jerkVal">0.00</strong></div>
+        <div class="bar-bg"><div id="jerkBar" class="bar-fill"></div></div>
+    </div>
+
+    <div class="box">
+        <div><strong>2. Гіроскоп / Орієнтація (кути):</strong></div>
+        <div>Подій отримано: <span id="orientCount" class="warn">0</span></div>
+        <div>Alpha (поворот): <span id="oa">0</span>°</div>
+        <div>Beta (вперед/назад): <span id="ob">0</span>°</div>
+        <div>Gamma (вліво/вправо): <span id="og">0</span>°</div>
+    </div>
+
+    <div class="box">
+        <div><strong>3. Голосові команди:</strong></div>
+        <div id="voiceInfo">Очікування...</div>
+    </div>
+</div>
+
+<script>
+    let mCount = 0;
+    let oCount = 0;
+    let prevX = null, prevY = null, prevZ = null;
+
+    function checkEnv() {
+        const isSecure = window.isSecureContext;
+        const hasBT = !!navigator.bluetooth;
+        const hasMotion = 'DeviceMotionEvent' in window;
+        const hasOrient = 'DeviceOrientationEvent' in window;
+
+        document.getElementById('envBox').innerHTML = `
+            Протокол: <strong>${location.protocol}</strong><br>
+            Захищений контекст: <span class="${isSecure ? 'ok' : 'warn'}">${isSecure ? 'ТАК' : 'НІ'}</span><br>
+            Web Bluetooth: <span class="${hasBT ? 'ok' : 'bad'}">${hasBT ? 'ДОСТУПНИЙ' : 'НЕМАЄ'}</span><br>
+            API руху/нахилу: <span class="${hasMotion && hasOrient ? 'ok' : 'bad'}">${hasMotion ? 'Є' : 'Немає'}</span>
+        `;
+    }
+
+    async function startTest() {
+        checkEnv();
+
+        // Запит дозволу (актуально для iPhone/деяких браузерів)
+        try {
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                await DeviceMotionEvent.requestPermission();
+            }
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                await DeviceOrientationEvent.requestPermission();
+            }
+        } catch (e) {
+            alert('Помилка дозволу: ' + e.message);
+        }
+
+        window.addEventListener('devicemotion', (e) => {
+            const g = e.accelerationIncludingGravity;
+            if (!g || g.x === null) return;
+            mCount++;
+            document.getElementById('motionCount').innerText = mCount;
+            document.getElementById('motionCount').className = 'ok';
+
+            document.getElementById('gx').innerText = g.x.toFixed(2);
+            document.getElementById('gy').innerText = g.y.toFixed(2);
+            document.getElementById('gz').innerText = g.z.toFixed(2);
+
+            let jerk = 0;
+            if (e.acceleration && e.acceleration.x !== null) {
+                jerk = Math.sqrt(e.acceleration.x**2 + e.acceleration.y**2 + e.acceleration.z**2);
+            } else if (prevX !== null) {
+                jerk = Math.sqrt((g.x - prevX)**2 + (g.y - prevY)**2 + (g.z - prevZ)**2);
+            }
+            prevX = g.x; prevY = g.y; prevZ = g.z;
+
+            document.getElementById('jerkVal').innerText = jerk.toFixed(2);
+            document.getElementById('jerkBar').style.width = Math.min(100, jerk * 10) + '%';
+            document.getElementById('jerkBar').style.background = jerk > 3 ? '#ff1744' : '#00e676';
+        });
+
+        window.addEventListener('deviceorientation', (e) => {
+            if (e.alpha === null && e.beta === null) return;
+            oCount++;
+            document.getElementById('orientCount').innerText = oCount;
+            document.getElementById('orientCount').className = 'ok';
+
+            document.getElementById('oa').innerText = (e.alpha || 0).toFixed(1);
+            document.getElementById('ob').innerText = (e.beta || 0).toFixed(1);
+            document.getElementById('og').innerText = (e.gamma || 0).toFixed(1);
+        });
+
+        // Тест голосу
+        if ('speechSynthesis' in window) {
+            const voices = speechSynthesis.getVoices();
+            const ukVoices = voices.filter(v => v.lang.toLowerCase().includes('uk'));
+            document.getElementById('voiceInfo').innerHTML =
+                `Знайдено голосів всього: ${voices.length}, українських: <strong class="${ukVoices.length ? 'ok' : 'warn'}">${ukVoices.length}</strong>`;
+
+            const utter = new SpeechSynthesisUtterance('Тест системи. Команда: замри на п\'ять секунд!');
+            utter.lang = 'uk-UA';
+            speechSynthesis.speak(utter);
+        } else {
+            document.getElementById('voiceInfo').innerHTML = '<span class="bad">Синтез мовлення не підтримується</span>';
+        }
+    }
+
+    checkEnv();
+</script>
+</body>
+</html>
