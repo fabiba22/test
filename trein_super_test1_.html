@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER TRAINER // Coyote 3.0</title>
+    <style>
+        :root {
+            --bg: #0b0f14;
+            --panel: #131a22;
+            --panel-light: #18212b;
+            --border: #263545;
+            --text: #d7e3f0;
+            --muted: #7f95a8;
+            --accent: #00e5ff;
+            --green: #00e676;
+            --yellow: #ffea00;
+            --red: #ff1744;
+        }
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0; padding: 14px;
+            background: var(--bg); color: var(--text);
+            font-family: 'Consolas', 'Segoe UI', monospace;
+            transition: background-color 0.08s;
+        }
+        body.shock-flash { background-color: #520014; }
+        body.ok-flash { background-color: #00331c; }
+        .container {
+            max-width: 680px; margin: 0 auto;
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.75);
+        }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 8px;
+            border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+        }
+        .title { color: var(--accent); font-weight: bold; font-size: 1.05rem; }
+        .badge { font-size: 0.8rem; color: var(--muted); }
+        .box {
+            background: #080b0f; border: 1px solid var(--border);
+            border-radius: 8px; padding: 12px; margin-bottom: 12px;
+        }
+        .section-card {
+            background: var(--panel-light); border: 1px solid var(--border);
+            border-radius: 8px; padding: 12px; margin-bottom: 12px;
+        }
+        .section-title {
+            color: var(--accent); font-weight: bold; font-size: 0.92rem;
+            margin-bottom: 10px; display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 6px;
+        }
+        .btn {
+            background: #1e2a38; color: var(--text);
+            border: 1px solid var(--border); border-radius: 6px;
+            padding: 9px 13px; font-family: inherit; font-size: 0.9rem;
+            cursor: pointer; font-weight: bold;
+        }
+        .btn:hover:not(:disabled) { background: #29384a; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-sm { padding: 4px 8px; font-size: 0.78rem; }
+        .btn-primary { background: #006064; border-color: var(--accent); color: white; }
+        .btn-bt { background: #1565c0; border-color: #42a5f5; color: white; }
+        .btn-stop { background: var(--red); border: none; color: white; box-shadow: 0 0 12px rgba(255,23,68,0.45); }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+        .cmd-display { text-align: center; padding: 14px 10px; }
+        .cmd-title { font-size: 1.7rem; font-weight: bold; margin: 6px 0; color: var(--accent); }
+        .cmd-sub { font-size: 0.9rem; color: var(--muted); }
+        .meters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; text-align: left; }
+        @media (max-width: 520px) { .meters-grid { grid-template-columns: 1fr; } }
+        .meter-box { background: #10151d; padding: 8px; border-radius: 6px; border: 1px solid #1e2936; font-size: 0.8rem; }
+        .bar-bg { width: 100%; height: 11px; background: #1c2530; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+        .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--yellow), var(--red)); transition: width 0.08s; }
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.83rem; margin-bottom: 8px; gap: 8px;
+        }
+        .slider-ctrl { display: flex; align-items: center; gap: 5px; }
+        input[type="range"] { flex: 1; accent-color: var(--accent); }
+        input[type="number"], select {
+            background: #080b0f; color: white; border: 1px solid var(--border);
+            border-radius: 4px; padding: 4px 6px; font-family: inherit;
+        }
+        input[type="number"] { width: 60px; text-align: center; }
+        .calib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 580px) { .calib-grid { grid-template-columns: 1fr; } }
+        .channel-card { background: #10151d; border: 1px solid #22303f; border-radius: 6px; padding: 10px; }
+        .channel-card h4 { margin: 0 0 8px 0; border-bottom: 1px solid #1c2633; padding-bottom: 5px; }
+        .live-test-box { background: #0a0e14; border: 1px dashed #2e4359; padding: 8px; border-radius: 6px; margin-top: 8px; }
+        .weight-row {
+            display: grid; grid-template-columns: 1fr 62px 34px 52px 42px; align-items: center;
+            gap: 6px; font-size: 0.82rem; margin-bottom: 7px;
+        }
+        .morse-tag {
+            color: var(--accent); font-weight: bold; text-align: center;
+            background: #0a1017; border: 1px solid #243547; border-radius: 4px; padding: 2px 4px;
+            letter-spacing: 1px;
+        }
+        .log {
+            background: #05070a; border: 1px solid #1a232e;
+            height: 120px; overflow-y: auto; padding: 8px;
+            font-size: 0.78rem; color: #819ca9; border-radius: 6px;
+        }
+
+        /* Активний режим: лише поточна команда та кнопка СТОП */
+        body.session-active #headerInfo,
+        body.session-active #btBar,
+        body.session-active #calibControlsBox,
+        body.session-active #statsRow,
+        body.session-active #metersGrid,
+        body.session-active #telemetryBox,
+        body.session-active #settingsModesCard,
+        body.session-active #settingsSensorsCard,
+        body.session-active #settingsCoyoteCard,
+        body.session-active #logBox {
+            display: none !important;
+        }
+        body.session-active .header {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 12px;
+        }
+        body.session-active #btnStop {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.15rem;
+        }
+        body.session-active .cmd-display {
+            margin-bottom: 0;
+            padding: 24px 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div id="headerInfo">
+            <div class="title">⚡ CYBER TRAINER // COYOTE 3.0</div>
+            <div id="headerBadge" class="badge">🟡 Симулятор (без приладу)</div>
+        </div>
+        <button id="btnStop" class="btn btn-stop" onclick="stopEverything()">⛔ СТОП</button>
+    </div>
+
+    <!-- BT Connection -->
+    <div id="btBar" class="box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.86rem;">
+        <div>
+            Coyote 3.0: <strong id="btStatus" style="color:var(--yellow)">Відключено</strong>
+            <span id="batteryBadge" style="margin-left:8px; color:var(--green); display:none;">🔋 --%</span>
+        </div>
+        <div>
+            <button id="btnConnect" class="btn btn-bt btn-sm" onclick="connectCoyote()">🔗 Підключити Coyote</button>
+            <button id="btnDisconnect" class="btn btn-sm" style="display:none;" onclick="disconnectCoyote()">Від'єднати</button>
+        </div>
+    </div>
+
+    <!-- Calibration & Start Controls -->
+    <div id="calibControlsBox" class="box">
+        <button id="btnAutoCal" class="btn btn-primary" style="width:100%; padding:12px;" onclick="startAutoCalibrationFlow(true)">
+            📡 1. УВІМКНУТИ ДАТЧИКИ ТА АВТО-КАЛІБРУВАТИ
+        </button>
+        <div id="calStatus" style="font-size:0.82rem; color:var(--yellow); margin-top:6px; text-align:center;">
+            Закріпіть телефон на грудях і натисніть кнопку вище
+        </div>
+        <div class="btn-grid">
+            <button id="btnStart" class="btn btn-primary" disabled onclick="startSession()">▶ СТАРТ ТРЕНУВАННЯ</button>
+            <button id="btnSkipVerify" class="btn" style="display:none;" onclick="skipVerification()">⏭ Пропустити перевірку</button>
+            <button id="btnDownloadReport" class="btn" style="display:none;" onclick="downloadReport()">📄 Зберегти звіт (.txt)</button>
+        </div>
+    </div>
+
+    <!-- Main Status & Coyote Output Meters -->
+    <div class="box cmd-display">
+        <div id="phaseBadge" style="font-size:0.85rem; color:var(--muted);">ОЧІКУВАННЯ</div>
+        <div id="cmdTitle" class="cmd-title">ГОТОВИЙ</div>
+        <div id="cmdSub" class="cmd-sub">Виконайте калібрування</div>
+        <div id="statsRow" style="margin-top:8px; font-size:0.86rem;">
+            Команд: <strong id="cmdCounter">0</strong> |
+            Попереджень: <strong id="warnCount" style="color:var(--yellow)">0</strong> |
+            Провалів: <strong id="failCount" style="color:var(--red)">0</strong>
+        </div>
+
+        <div id="metersGrid" class="meters-grid">
+            <div class="meter-box">
+                <div style="display:flex; justify-content:space-between;">
+                    <span>КАНАЛ A (Ліміт: <span id="capDispA">70</span>)</span>
+                    <strong id="valDispA">0</strong>
+                </div>
+                <div class="bar-bg"><div id="barA" class="bar-fill"></div></div>
+            </div>
+            <div class="meter-box">
+                <div style="display:flex; justify-content:space-between;">
+                    <span>КАНАЛ B (Ліміт: <span id="capDispB">50</span>)</span>
+                    <strong id="valDispB">0</strong>
+                </div>
+                <div class="bar-bg"><div id="barB" class="bar-fill"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Telemetry -->
+    <div id="telemetryBox" class="box" style="font-size:0.82rem;">
+        <div style="color:var(--accent); font-weight:bold; margin-bottom:4px;">📊 ЖИВІ ДАТЧИКИ (На грудях)</div>
+        <div style="display:flex; justify-content:space-between;">
+            <span>Вертикаль: <strong id="angVertText">--°</strong></span>
+            <span>Уклін: <strong id="angBowText">--°</strong></span>
+            <span>Горизонталь: <strong id="angHorizText">--°</strong></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:4px;">
+            <span>Зміщення «Замри»: <strong id="freezeDriftText">--°</strong></span>
+            <span>Чистий рух: <strong id="motionText">0.00</strong></span>
+        </div>
+    </div>
+
+    <!-- Settings: Modes, Weights & Morse Legend -->
+    <div id="settingsModesCard" class="section-card">
+        <div class="section-title">
+            <span>🎭 РЕЖИМИ, ПРОФІЛІ ТА МОРЗЯНКА</span>
+            <div style="display:flex; gap:5px;">
+                <select id="profileSelect" onchange="loadSelectedProfile()"></select>
+                <button class="btn btn-sm" onclick="saveNewProfile()">+ Новий</button>
+                <button class="btn btn-sm" onclick="deleteProfile()">🗑</button>
+            </div>
+        </div>
+
+        <div class="setting-row">
+            <span>🔊 Режим оголошення команд:</span>
+            <select id="announceMode" onchange="updateAnnounceUI(); saveCurrentState();">
+                <option value="NORMAL">Звичайний (слова + Морзе)</option>
+                <option value="LEARN_SECRET">Навчальний → Таємний</option>
+                <option value="SECRET">Таємний (номери + Морзе)</option>
+                <option value="SUPER_SECRET">Супер-таємний (тільки Морзе)</option>
+            </select>
+        </div>
+
+        <div id="learnCountRow" class="setting-row" style="display:none;">
+            <span>🎓 Команд із підказкою перед таємним режимом:</span>
+            <input type="number" id="learnCount" value="7" min="1" max="50" onchange="saveCurrentState()">
+        </div>
+
+        <div class="setting-row">
+            <span>⚡ Режим покарання:</span>
+            <select id="punishMode" onchange="saveCurrentState()">
+                <option value="BEEP">Тільки звук «ПІК» (безпечний тест)</option>
+                <option value="STEPS">Сходинки (2 слабкі → 1 сильний → Відміна)</option>
+                <option value="RAMP">Наростання до Макс → Відміна</option>
+            </select>
+        </div>
+
+        <div class="setting-row">
+            <span>⏰ Авто-завершення сесії (хв, 0=вимк):</span>
+            <input type="number" id="sessionMaxMin" value="0" min="0" max="240" step="0.5" onchange="saveCurrentState()">
+        </div>
+
+        <div class="setting-row">
+            <span>⏱ Час активної команди (сек):</span>
+            <input type="number" id="cmdDurSec" value="14" min="5" max="120" onchange="saveCurrentState()">
+        </div>
+        <div class="setting-row">
+            <span>🌿 Окремий час для «ВІЛЬНО» (сек):</span>
+            <input type="number" id="freeDurSec" value="35" min="5" max="300" onchange="saveCurrentState()">
+        </div>
+        <div class="setting-row">
+            <span>⏳ Перехід у нову позу / «ЗАМРИ» (сек):</span>
+            <div style="display:flex; gap:4px;">
+                <input type="number" id="graceSec" value="4.5" min="2" max="10" step="0.5" onchange="saveCurrentState()">
+                <input type="number" id="freezeGraceSec" value="1.2" min="0.5" max="3" step="0.1" onchange="saveCurrentState()">
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>🔄 Перекалібрування кожні N команд (0=вимк):</span>
+            <input type="number" id="recalEveryN" value="12" min="0" max="100" onchange="saveCurrentState()">
+        </div>
+
+        <div style="border-top:1px solid var(--border); margin:10px 0; padding-top:8px;">
+            <div style="color:var(--accent); font-weight:bold; font-size:0.83rem; margin-bottom:6px;">
+                🎲 КОДИ МОРЗЯНКИ (• 0.18с / — 0.55с) ТА ЧАСТОТА (0=вимк)
+            </div>
+            <div class="weight-row">
+                <span><strong>1.</strong> 🧍 Вертикально</span>
+                <span class="morse-tag">•</span>
+                <button class="btn btn-sm" onclick="previewMorse('VERTICAL')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_VERTICAL" value="3" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_VERTICAL" style="color:var(--muted)">--%</span>
+            </div>
+            <div class="weight-row">
+                <span><strong>2.</strong> 🐾 Горизонтально</span>
+                <span class="morse-tag">—</span>
+                <button class="btn btn-sm" onclick="previewMorse('HORIZONTAL')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_HORIZONTAL" value="3" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_HORIZONTAL" style="color:var(--muted)">--%</span>
+            </div>
+            <div class="weight-row">
+                <span><strong>3.</strong> 🙇 Уклін</span>
+                <span class="morse-tag">• —</span>
+                <button class="btn btn-sm" onclick="previewMorse('BOW')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_BOW" value="2" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_BOW" style="color:var(--muted)">--%</span>
+            </div>
+            <div class="weight-row">
+                <span><strong>4.</strong> 🗿 Замри</span>
+                <span class="morse-tag">• •</span>
+                <button class="btn btn-sm" onclick="previewMorse('FREEZE')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_FREEZE" value="3" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_FREEZE" style="color:var(--muted)">--%</span>
+            </div>
+            <div class="weight-row">
+                <span><strong>5.</strong> 🐢 Повільний хід</span>
+                <span class="morse-tag">— •</span>
+                <button class="btn btn-sm" onclick="previewMorse('SLOW')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_SLOW" value="2" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_SLOW" style="color:var(--muted)">--%</span>
+            </div>
+            <div class="weight-row">
+                <span><strong>6.</strong> 🏃 Постійний рух</span>
+                <span class="morse-tag">— —</span>
+                <button class="btn btn-sm" onclick="previewMorse('MOVE')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_MOVE" value="2" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_MOVE" style="color:var(--muted)">--%</span>
+            </div>
+            <div class="weight-row">
+                <span><strong>7.</strong> 🌿 Вільно</span>
+                <span class="morse-tag">• — •</span>
+                <button class="btn btn-sm" onclick="previewMorse('FREE')" title="Відчути сигнал">⚡</button>
+                <input type="number" id="w_FREE" value="1" min="0" max="10" oninput="updateWeightPcts()">
+                <span id="pct_FREE" style="color:var(--muted)">--%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings: Sensor Sensitivity -->
+    <div id="settingsSensorsCard" class="section-card">
+        <div class="section-title"><span>📐 ЧУТЛИВІСТЬ ДАТЧИКІВ</span></div>
+        <div class="setting-row"><span>Кут уклону від горизонталі (°):</span><input type="number" id="bowDegInput" value="25" min="10" max="60" onchange="recomputeBowVector(); saveCurrentState();"></div>
+        <div class="setting-row"><span>Допуск кута пози (± градусів):</span><input type="number" id="angleTol" value="22" min="8" max="45" onchange="saveCurrentState()"></div>
+        <div class="setting-row"><span>ЗАМРИ: допуск кута (°) / руху:</span>
+            <div style="display:flex; gap:4px;">
+                <input type="number" id="freezeAngleTol" value="7" min="2" max="20" onchange="saveCurrentState()">
+                <input type="number" id="freezeThresh" value="0.75" min="0.2" max="4" step="0.05" onchange="saveCurrentState()">
+            </div>
+        </div>
+        <div class="setting-row"><span>ПОВІЛЬНИЙ ХІД / ПОСТІЙНИЙ РУХ:</span>
+            <div style="display:flex; gap:4px;">
+                <input type="number" id="slowThresh" value="2.4" min="0.8" max="10" step="0.2" onchange="saveCurrentState()">
+                <input type="number" id="moveMinThresh" value="0.30" min="0.1" max="2" step="0.05" onchange="saveCurrentState()">
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings: Coyote 0-200 Calibration -->
+    <div id="settingsCoyoteCard" class="section-card">
+        <div class="section-title">
+            <span>🎚 СИЛА COYOTE 3.0 (0–200) ТА ПРИМІРКА</span>
+            <button class="btn btn-sm" onclick="previewMorse('FREE')">⚡ Тест Морзе (• — •)</button>
+        </div>
+        <div class="calib-grid">
+            <!-- Channel A -->
+            <div class="channel-card">
+                <h4>Канал A</h4>
+                <div class="setting-row"><span>🛡 Апарат. ліміт (Max Cap):</span></div>
+                <div class="slider-ctrl" style="margin-bottom:8px;">
+                    <button class="btn btn-sm" onclick="stepVal('hardCapA', -1)">-</button>
+                    <input type="range" id="hardCapA_range" min="0" max="200" value="70" oninput="syncInput('hardCapA', this.value)">
+                    <button class="btn btn-sm" onclick="stepVal('hardCapA', 1)">+</button>
+                    <input type="number" id="hardCapA" min="0" max="200" value="70" onchange="syncInput('hardCapA', this.value)">
+                </div>
+                <div class="setting-row"><span>🔔 Слабкий / Морзянка / Старт:</span></div>
+                <div class="slider-ctrl" style="margin-bottom:8px;">
+                    <button class="btn btn-sm" onclick="stepVal('warnA', -1)">-</button>
+                    <input type="range" id="warnA_range" min="0" max="200" value="18" oninput="syncInput('warnA', this.value)">
+                    <button class="btn btn-sm" onclick="stepVal('warnA', 1)">+</button>
+                    <input type="number" id="warnA" min="0" max="200" value="18" onchange="syncInput('warnA', this.value)">
+                </div>
+                <div class="setting-row"><span>💥 Сильний удар / Макс:</span></div>
+                <div class="slider-ctrl" style="margin-bottom:8px;">
+                    <button class="btn btn-sm" onclick="stepVal('strongA', -1)">-</button>
+                    <input type="range" id="strongA_range" min="0" max="200" value="45" oninput="syncInput('strongA', this.value)">
+                    <button class="btn btn-sm" onclick="stepVal('strongA', 1)">+</button>
+                    <input type="number" id="strongA" min="0" max="200" value="45" onchange="syncInput('strongA', this.value)">
+                </div>
+                <div class="live-test-box">
+                    <div class="setting-row">
+                        <span style="color:var(--accent)">Примірка (A):</span>
+                        <button id="btnTestA" class="btn btn-sm" onclick="toggleLiveTest('A')">▶ Тест A</button>
+                    </div>
+                    <div class="slider-ctrl">
+                        <button class="btn btn-sm" onclick="stepTest('A', -1)">-</button>
+                        <input type="range" id="testA_range" min="0" max="200" value="15" oninput="syncTest('A', this.value)">
+                        <button class="btn btn-sm" onclick="stepTest('A', 1)">+</button>
+                        <input type="number" id="testA" min="0" max="200" value="15" onchange="syncTest('A', this.value)">
+                    </div>
+                    <div style="display:flex; gap:4px; margin-top:6px;">
+                        <button class="btn btn-sm" onclick="assignTest('A', 'warnA')">→ В Сигнал</button>
+                        <button class="btn btn-sm" onclick="assignTest('A', 'strongA')">→ В Сильний</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Channel B -->
+            <div class="channel-card">
+                <h4>Канал B</h4>
+                <div class="setting-row"><span>🛡 Апарат. ліміт (Max Cap):</span></div>
+                <div class="slider-ctrl" style="margin-bottom:8px;">
+                    <button class="btn btn-sm" onclick="stepVal('hardCapB', -1)">-</button>
+                    <input type="range" id="hardCapB_range" min="0" max="200" value="50" oninput="syncInput('hardCapB', this.value)">
+                    <button class="btn btn-sm" onclick="stepVal('hardCapB', 1)">+</button>
+                    <input type="number" id="hardCapB" min="0" max="200" value="50" onchange="syncInput('hardCapB', this.value)">
+                </div>
+                <div class="setting-row"><span>🔔 Слабкий / Морзянка / Старт:</span></div>
+                <div class="slider-ctrl" style="margin-bottom:8px;">
+                    <button class="btn btn-sm" onclick="stepVal('warnB', -1)">-</button>
+                    <input type="range" id="warnB_range" min="0" max="200" value="0" oninput="syncInput('warnB', this.value)">
+                    <button class="btn btn-sm" onclick="stepVal('warnB', 1)">+</button>
+                    <input type="number" id="warnB" min="0" max="200" value="0" onchange="syncInput('warnB', this.value)">
+                </div>
+                <div class="setting-row"><span>💥 Сильний удар / Макс:</span></div>
+                <div class="slider-ctrl" style="margin-bottom:8px;">
+                    <button class="btn btn-sm" onclick="stepVal('strongB', -1)">-</button>
+                    <input type="range" id="strongB_range" min="0" max="200" value="0" oninput="syncInput('strongB', this.value)">
+                    <button class="btn btn-sm" onclick="stepVal('strongB', 1)">+</button>
+                    <input type="number" id="strongB" min="0" max="200" value="0" onchange="syncInput('strongB', this.value)">
+                </div>
+                <div class="live-test-box">
+                    <div class="setting-row">
+                        <span style="color:var(--accent)">Примірка (B):</span>
+                        <button id="btnTestB" class="btn btn-sm" onclick="toggleLiveTest('B')">▶ Тест B</button>
+                    </div>
+                    <div class="slider-ctrl">
+                        <button class="btn btn-sm" onclick="stepTest('B', -1)">-</button>
+                        <input type="range" id="testB_range" min="0" max="200" value="0" oninput="syncTest('B', this.value)">
+                        <button class="btn btn-sm" onclick="stepTest('B', 1)">+</button>
+                        <input type="number" id="testB" min="0" max="200" value="0" onchange="syncTest('B', this.value)">
+                    </div>
+                    <div style="display:flex; gap:4px; margin-top:6px;">
+                        <button class="btn btn-sm" onclick="assignTest('B', 'warnB')">→ В Сигнал</button>
+                        <button class="btn btn-sm" onclick="assignTest('B', 'strongB')">→ В Сильний</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="logBox" class="log"></div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. AUDIO & VOICE
+    // ==========================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playBeep(freq = 950, duration = 0.2, type = 'square') {
+        try {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    function speak(text) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'uk-UA';
+            u.rate = 1.05;
+            speechSynthesis.speak(u);
+        } catch(e) {}
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function clamp(val, min, max) { return Math.min(Math.max(Math.round(Number(val) || 0), min), max); }
+
+    // ==========================================
+    // 2. COYOTE 3.0 BLE DRIVER
+    // ==========================================
+    const SERVICE_MAIN = '0000180c-0000-1000-8000-00805f9b34fb';
+    const CHAR_WRITE   = '0000150a-0000-1000-8000-00805f9b34fb';
+    const CHAR_NOTIFY  = '0000150b-0000-1000-8000-00805f9b34fb';
+    const SERVICE_BATT = '0000180a-0000-1000-8000-00805f9b34fb';
+    const CHAR_BATT    = '00001500-0000-1000-8000-00805f9b34fb';
+
+    let bleDevice = null, writeChar = null, isConnected = false, isBleWriting = false, lastBatteryPct = null;
+    let targetA = 0, targetB = 0, waveMode = 'off';
+    let testActiveA = false, testActiveB = false;
+
+    function getHardCap(ch) { return clamp(document.getElementById('hardCap' + ch).value, 0, 200); }
+
+    async function sendCoyoteLimits() {
+        if (!isConnected || !writeChar) return;
+        const capA = getHardCap('A'), capB = getHardCap('B');
+        try { await writeBle(new Uint8Array([0xBF, capA, capB, 160, 160, 16, 16])); } catch (e) {}
+    }
+
+    function buildB0Packet(valA, valB, freqVal, pulseVal) {
+        const buf = new Uint8Array(20);
+        buf[0] = 0xB0; buf[1] = 0x0F;
+        buf[2] = clamp(valA, 0, getHardCap('A'));
+        buf[3] = clamp(valB, 0, getHardCap('B'));
+        const pA = buf[2] > 0 ? pulseVal : 0;
+        const pB = buf[3] > 0 ? pulseVal : 0;
+        for (let i = 0; i < 4; i++) {
+            buf[4 + i] = freqVal; buf[8 + i] = pA;
+            buf[12 + i] = freqVal; buf[16 + i] = pB;
+        }
+        return buf;
+    }
+
+    async function writeBle(arr) {
+        if (!writeChar || isBleWriting) return;
+        isBleWriting = true;
+        try {
+            if (writeChar.properties.writeWithoutResponse) await writeChar.writeValueWithoutResponse(arr);
+            else await writeChar.writeValue(arr);
+        } finally { isBleWriting = false; }
+    }
+
+    let tickerWorker = null, fallbackTicker = null;
+    function startBleLoop() {
+        stopBleLoop();
+        try {
+            const code = `let t=null; self.onmessage=e=>{if(e.data==='start'){t=setInterval(()=>postMessage(1),100);}else{clearInterval(t);}}`;
+            tickerWorker = new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+            tickerWorker.onmessage = onHeartbeatTick;
+            tickerWorker.postMessage('start');
+        } catch (e) {
+            fallbackTicker = setInterval(onHeartbeatTick, 100);
+        }
+    }
+    function stopBleLoop() {
+        if (tickerWorker) { tickerWorker.postMessage('stop'); tickerWorker.terminate(); tickerWorker = null; }
+        if (fallbackTicker) { clearInterval(fallbackTicker); fallbackTicker = null; }
+    }
+
+    function onHeartbeatTick() {
+        let outA = targetA, outB = targetB;
+        let pulseVal = waveMode === 'shock' ? 100 : (waveMode === 'signal' ? 85 : (waveMode === 'ramp' ? 80 : 0));
+        let freqVal  = waveMode === 'shock' ? 25 : 20;
+
+        if (!isRunning && !isCalibrating && !isPreviewingMorse) {
+            outA = testActiveA ? clamp(document.getElementById('testA').value, 0, getHardCap('A')) : 0;
+            outB = testActiveB ? clamp(document.getElementById('testB').value, 0, getHardCap('B')) : 0;
+            if (outA > 0 || outB > 0) { pulseVal = 80; freqVal = 20; }
+        }
+        updateMetersUI(outA, outB);
+        if (!isConnected || !writeChar) return;
+        writeBle(buildB0Packet(outA, outB, freqVal, pulseVal)).catch(() => {});
+    }
+
+    function setOutput(a, b, mode) {
+        targetA = clamp(a, 0, getHardCap('A'));
+        targetB = clamp(b, 0, getHardCap('B'));
+        waveMode = (targetA === 0 && targetB === 0) ? 'off' : mode;
+    }
+
+    function sendZeroImmediate() {
+        setOutput(0, 0, 'off');
+        if (isConnected && writeChar) {
+            isBleWriting = false;
+            writeBle(buildB0Packet(0, 0, 20, 0)).catch(() => {});
+        }
+        updateMetersUI(0, 0);
+    }
+
+    function updateMetersUI(a, b) {
+        const capA = getHardCap('A') || 1, capB = getHardCap('B') || 1;
+        document.getElementById('valDispA').innerText = a;
+        document.getElementById('valDispB').innerText = b;
+        document.getElementById('barA').style.width = `${Math.min(100, (a / capA) * 100)}%`;
+        document.getElementById('barB').style.width = `${Math.min(100, (b / capB) * 100)}%`;
+    }
+
+    function updateConnectionBadges() {
+        const badge = document.getElementById('headerBadge');
+        if (isConnected) {
+            badge.innerText = `🟢 Coyote 3.0${lastBatteryPct !== null ? ` (🔋 ${lastBatteryPct}%)` : ''}`;
+            badge.style.color = 'var(--green)';
+        } else {
+            badge.innerText = '🟡 Симулятор (без приладу)';
+            badge.style.color = 'var(--yellow)';
+        }
+    }
+
+    async function connectCoyote() {
+        if (!navigator.bluetooth) { alert('Використовуйте Chrome на Android / ПК для Web Bluetooth.'); return; }
+        try {
+            log('🔍 Пошук Coyote 3.0...', '#00e5ff');
+            bleDevice = await navigator.bluetooth.requestDevice({
+                filters: [{ namePrefix: '47L' }],
+                optionalServices: [SERVICE_MAIN, SERVICE_BATT]
+            });
+            bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+            const server = await bleDevice.gatt.connect();
+            const service = await server.getPrimaryService(SERVICE_MAIN);
+            writeChar = await service.getCharacteristic(CHAR_WRITE);
+            const notifyChar = await service.getCharacteristic(CHAR_NOTIFY);
+            await notifyChar.startNotifications();
+            try {
+                const bs = await server.getPrimaryService(SERVICE_BATT);
+                const bc = await bs.getCharacteristic(CHAR_BATT);
+                lastBatteryPct = (await bc.readValue()).getUint8(0);
+                const b = document.getElementById('batteryBadge');
+                b.style.display = 'inline'; b.innerText = `🔋 ${lastBatteryPct}%`;
+            } catch (e) {}
+
+            isConnected = true;
+            document.getElementById('btStatus').innerText = `Підключено (${bleDevice.name})`;
+            document.getElementById('btStatus').style.color = 'var(--green)';
+            document.getElementById('btnConnect').style.display = 'none';
+            document.getElementById('btnDisconnect').style.display = 'inline-block';
+            updateConnectionBadges();
+            await sendCoyoteLimits();
+            startBleLoop();
+            log('✅ Coyote 3.0 підключено!', '#00e676');
+        } catch (err) { log(`❌ Помилка: ${err.message}`, '#ff1744'); }
+    }
+
+    function disconnectCoyote() { if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect(); onDisconnected(); }
+    function onDisconnected() {
+        isConnected = false; writeChar = null; lastBatteryPct = null;
+        document.getElementById('btStatus').innerText = 'Відключено';
+        document.getElementById('btStatus').style.color = 'var(--yellow)';
+        document.getElementById('batteryBadge').style.display = 'none';
+        document.getElementById('btnConnect').style.display = 'inline-block';
+        document.getElementById('btnDisconnect').style.display = 'none';
+        updateConnectionBadges();
+    }
+
+    // ==========================================
+    // 3. CALIBRATION UI, WEIGHTS & PROFILES
+    // ==========================================
+    function syncInput(id, rawVal) {
+        let val = clamp(rawVal, 0, 200);
+        const ch = id.endsWith('A') ? 'A' : 'B';
+        if (!id.startsWith('hardCap')) {
+            const cap = getHardCap(ch);
+            if (val > cap) val = cap;
+        } else {
+            document.getElementById('capDisp' + ch).innerText = val;
+            ['warn', 'strong', 'test'].forEach(p => {
+                const el = document.getElementById(p + ch);
+                if (parseInt(el.value) > val) {
+                    el.value = val; document.getElementById(p + ch + '_range').value = val;
+                }
+            });
+            sendCoyoteLimits();
+        }
+        document.getElementById(id).value = val;
+        document.getElementById(id + '_range').value = val;
+        saveCurrentState();
+    }
+    function stepVal(id, d) { syncInput(id, (parseInt(document.getElementById(id).value) || 0) + d); }
+    function syncTest(ch, rawVal) {
+        const val = clamp(rawVal, 0, getHardCap(ch));
+        document.getElementById('test' + ch).value = val;
+        document.getElementById('test' + ch + '_range').value = val;
+    }
+    function stepTest(ch, d) { syncTest(ch, (parseInt(document.getElementById('test' + ch).value) || 0) + d); }
+    function toggleLiveTest(ch) {
+        if (isRunning) return;
+        startBleLoop();
+        if (ch === 'A') {
+            testActiveA = !testActiveA;
+            document.getElementById('btnTestA').innerText = testActiveA ? '⏹ Стоп A' : '▶ Тест A';
+            document.getElementById('btnTestA').style.background = testActiveA ? '#b71c1c' : '';
+        } else {
+            testActiveB = !testActiveB;
+            document.getElementById('btnTestB').innerText = testActiveB ? '⏹ Стоп B' : '▶ Тест B';
+            document.getElementById('btnTestB').style.background = testActiveB ? '#b71c1c' : '';
+        }
+    }
+    function stopAllTests() {
+        testActiveA = false; testActiveB = false;
+        document.getElementById('btnTestA').innerText = '▶ Тест A'; document.getElementById('btnTestA').style.background = '';
+        document.getElementById('btnTestB').innerText = '▶ Тест B'; document.getElementById('btnTestB').style.background = '';
+    }
+    function assignTest(ch, targetId) { syncInput(targetId, document.getElementById('test' + ch).value); }
+
+    function updateAnnounceUI() {
+        const mode = document.getElementById('announceMode').value;
+        document.getElementById('learnCountRow').style.display = (mode === 'LEARN_SECRET') ? 'flex' : 'none';
+    }
+
+    const CMD_KEYS = ['VERTICAL', 'HORIZONTAL', 'BOW', 'FREEZE', 'SLOW', 'MOVE', 'FREE'];
+    function updateWeightPcts() {
+        let total = 0;
+        const vals = {};
+        CMD_KEYS.forEach(k => {
+            const v = Math.max(0, parseInt(document.getElementById('w_' + k).value) || 0);
+            vals[k] = v; total += v;
+        });
+        CMD_KEYS.forEach(k => {
+            const pct = total > 0 ? Math.round((vals[k] / total) * 100) : 0;
+            document.getElementById('pct_' + k).innerText = `${pct}%`;
+        });
+        saveCurrentState();
+    }
+
+    const DEFAULTS = {
+        hardCapA: 70, warnA: 18, strongA: 45,
+        hardCapB: 50, warnB: 0, strongB: 0,
+        announceMode: 'NORMAL', learnCount: 7, punishMode: 'STEPS',
+        sessionMaxMin: 0, cmdDurSec: 14, freeDurSec: 35, graceSec: 4.5, freezeGraceSec: 1.2, recalEveryN: 12,
+        bowDegInput: 25, angleTol: 22, freezeAngleTol: 7, freezeThresh: 0.75, slowThresh: 2.4, moveMinThresh: 0.30,
+        w_VERTICAL: 3, w_HORIZONTAL: 3, w_BOW: 2, w_FREEZE: 3, w_SLOW: 2, w_MOVE: 2, w_FREE: 1
+    };
+    const FIELD_IDS = Object.keys(DEFAULTS);
+
+    function getProfiles() {
+        try { return JSON.parse(localStorage.getItem('trainer_coyote_profiles')) || { "Базовий": { ...DEFAULTS } }; }
+        catch(e) { return { "Базовий": { ...DEFAULTS } }; }
+    }
+    function renderProfilesDropdown(selName) {
+        const sel = document.getElementById('profileSelect'); sel.innerHTML = '';
+        Object.keys(getProfiles()).forEach(name => {
+            const o = document.createElement('option'); o.value = name; o.innerText = name;
+            if (name === selName) o.selected = true; sel.appendChild(o);
+        });
+    }
+    function saveCurrentState() {
+        const profiles = getProfiles();
+        const cur = document.getElementById('profileSelect').value || 'Базовий';
+        const data = {};
+        FIELD_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            data[id] = (id === 'announceMode' || id === 'punishMode') ? el.value : Number(el.value);
+        });
+        profiles[cur] = data;
+        localStorage.setItem('trainer_coyote_profiles', JSON.stringify(profiles));
+        localStorage.setItem('trainer_coyote_last_profile', cur);
+    }
+    function loadSelectedProfile() {
+        const name = document.getElementById('profileSelect').value;
+        const p = getProfiles()[name]; if (!p) return;
+        syncInput('hardCapA', p.hardCapA ?? DEFAULTS.hardCapA);
+        syncInput('hardCapB', p.hardCapB ?? DEFAULTS.hardCapB);
+        FIELD_IDS.forEach(id => {
+            if (id === 'hardCapA' || id === 'hardCapB') return;
+            const el = document.getElementById(id);
+            const val = p[id] !== undefined ? p[id] : DEFAULTS[id];
+            if (document.getElementById(id + '_range')) syncInput(id, val);
+            else el.value = val;
+        });
+        localStorage.setItem('trainer_coyote_last_profile', name);
+        updateAnnounceUI();
+        updateWeightPcts();
+    }
+    function saveNewProfile() {
+        const name = prompt('Ім\'я профілю:'); if (!name || !name.trim()) return;
+        const profiles = getProfiles(); profiles[name.trim()] = { ...DEFAULTS };
+        localStorage.setItem('trainer_coyote_profiles', JSON.stringify(profiles));
+        renderProfilesDropdown(name.trim()); saveCurrentState();
+    }
+    function deleteProfile() {
+        const name = document.getElementById('profileSelect').value, profiles = getProfiles();
+        if (Object.keys(profiles).length <= 1) return;
+        if (!confirm(`Видалити "${name}"?`)) return;
+        delete profiles[name]; localStorage.setItem('trainer_coyote_profiles', JSON.stringify(profiles));
+        renderProfilesDropdown(Object.keys(profiles)[0]); loadSelectedProfile();
+    }
+
+    // ==========================================
+    // 4. SENSORS & 3D POSE MATH
+    // ==========================================
+    let sensorsActive = false, rawG = null, baselineG = null, smoothG = null, smoothMotion = 0;
+    let vecVertical = null, vecHorizontal = null, vecBow = null, freezeAnchorVec = null;
+
+    function normalize(v) { const l = Math.sqrt(v.x*v.x + v.y*v.y + v.z*v.z) || 1; return { x:v.x/l, y:v.y/l, z:v.z/l }; }
+    function angleBetween(v1, v2) {
+        if (!v1 || !v2) return null;
+        return Math.acos(Math.max(-1, Math.min(1, v1.x*v2.x + v1.y*v2.y + v1.z*v2.z))) * (180 / Math.PI);
+    }
+    function recomputeBowVector() {
+        if (!vecVertical || !vecHorizontal) return;
+        const deg = Math.max(5, Math.min(80, parseFloat(document.getElementById('bowDegInput').value) || 25));
+        const rad = deg * (Math.PI / 180), u = vecHorizontal;
+        const dotUV = vecVertical.x*u.x + vecVertical.y*u.y + vecVertical.z*u.z;
+        const vOrtho = normalize({ x: vecVertical.x - u.x*dotUV, y: vecVertical.y - u.y*dotUV, z: vecVertical.z - u.z*dotUV });
+        vecBow = normalize({ x: u.x*Math.cos(rad)+vOrtho.x*Math.sin(rad), y: u.y*Math.cos(rad)+vOrtho.y*Math.sin(rad), z: u.z*Math.cos(rad)+vOrtho.z*Math.sin(rad) });
+    }
+
+    async function ensureSensorsStarted() {
+        try {
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                await DeviceMotionEvent.requestPermission();
+            }
+        } catch(e) {}
+        playBeep(500, 0.08, 'sine');
+        if (!sensorsActive) { window.addEventListener('devicemotion', onMotion); sensorsActive = true; }
+    }
+
+    function onMotion(e) {
+        const g = e.accelerationIncludingGravity;
+        if (!g || g.x === null) return;
+        rawG = { x: g.x, y: g.y, z: g.z };
+        const normG = normalize(rawG);
+        if (!smoothG) smoothG = { ...normG };
+        else {
+            const a = 0.3;
+            smoothG = normalize({ x: smoothG.x*(1-a)+normG.x*a, y: smoothG.y*(1-a)+normG.y*a, z: smoothG.z*(1-a)+normG.z*a });
+        }
+        if (!baselineG) baselineG = { ...rawG };
+        else {
+            const inst = Math.sqrt((rawG.x-baselineG.x)**2 + (rawG.y-baselineG.y)**2 + (rawG.z-baselineG.z)**2);
+            const ba = 0.14;
+            baselineG = { x: baselineG.x*(1-ba)+rawG.x*ba, y: baselineG.y*(1-ba)+rawG.y*ba, z: baselineG.z*(1-ba)+rawG.z*ba };
+            smoothMotion = smoothMotion * 0.6 + inst * 0.4;
+        }
+        updateTelemetryUI();
+    }
+
+    function updateTelemetryUI() {
+        const aV = angleBetween(smoothG, vecVertical);
+        const aB = angleBetween(smoothG, vecBow);
+        const aH = angleBetween(smoothG, vecHorizontal);
+        const aF = (currentCmd === 'FREEZE' && freezeAnchorVec) ? angleBetween(smoothG, freezeAnchorVec) : null;
+        document.getElementById('angVertText').innerText = aV !== null ? `${aV.toFixed(0)}°` : '--°';
+        document.getElementById('angBowText').innerText = aB !== null ? `${aB.toFixed(0)}°` : '--°';
+        document.getElementById('angHorizText').innerText = aH !== null ? `${aH.toFixed(0)}°` : '--°';
+        document.getElementById('freezeDriftText').innerText = aF !== null ? `${aF.toFixed(1)}°` : '--°';
+        document.getElementById('motionText').innerText = smoothMotion.toFixed(2);
+    }
+
+    // ==========================================
+    // 5. MORSE SIGNALING, CALIBRATION & ENGINE
+    // ==========================================
+    let activeRunId = 0, isRunning = false, isCalibrating = false, isPreviewingMorse = false, skipVerifyFlag = false, wakeLock = null;
+    let currentCmd = null, inGracePeriod = false, commandCancelled = false;
+    let checkInterval = null, sessionTimerId = null, violationCooldown = 0, badPoseTicks = 0, stillTicks = 0;
+    let strikeCount = 0, rampProgress = 0, consecutiveFails = 0;
+    let cmdCounter = 0, warnCounter = 0, failCounter = 0;
+    let sessionLog = [];
+
+    const CMD_INFO = {
+        VERTICAL:   { code: 1, morse: ['S'],           morseStr: '•',     label: 'ВЕРТИКАЛЬНО!',   sub: 'Тримайте спину рівно',            isPose: true },
+        HORIZONTAL: { code: 2, morse: ['L'],           morseStr: '—',     label: 'ГОРИЗОНТАЛЬНО!', sub: 'На чотири або лежачи',           isPose: true },
+        BOW:        { code: 3, morse: ['S','L'],       morseStr: '• —',   label: 'УКЛІН!',         sub: 'Глибокий нахил',                 isPose: true },
+        FREEZE:     { code: 4, morse: ['S','S'],       morseStr: '• •',   label: 'ЗАМРИ!',         sub: 'Стоп! Жодного руху і зміни кута', isPose: false },
+        SLOW:       { code: 5, morse: ['L','S'],       morseStr: '— •',   label: 'ПОВІЛЬНИЙ ХІД!', sub: 'Плавно, без різких рухів',       isPose: false },
+        MOVE:       { code: 6, morse: ['L','L'],       morseStr: '— —',   label: 'ПОСТІЙНИЙ РУХ!', sub: 'Заборонено зупинятися',          isPose: false },
+        FREE:       { code: 7, morse: ['S','L','S'],   morseStr: '• — •', label: 'ВІЛЬНО',         sub: 'Перепочинок — дозволено все',    isPose: false }
+    };
+
+    function log(msg, color = '#819ca9') {
+        const box = document.getElementById('logBox');
+        const t = new Date().toLocaleTimeString();
+        box.innerHTML = `<div style="color:${color}">[${t}] ${msg}</div>` + box.innerHTML;
+        if (isRunning) sessionLog.push(`[${t}] ${msg}`);
+    }
+
+    async function requestWakeLock() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {} }
+    function releaseWakeLock() { try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e) {} }
+
+    function setDisplay(badge, bCol, title, tCol, sub) {
+        document.getElementById('phaseBadge').innerText = badge; document.getElementById('phaseBadge').style.color = bCol;
+        document.getElementById('cmdTitle').innerText = title; document.getElementById('cmdTitle').style.color = tCol;
+        document.getElementById('cmdSub').innerText = sub;
+    }
+
+    function updateLockLayout(active) {
+        document.body.classList.toggle('session-active', !!active);
+    }
+
+    // Передача морзянки: S = 180 мс, L = 550 мс, пауза між знаками = 280 мс
+    async function deliverMorseSignal(myId, pattern, withAudio = false) {
+        const wA = parseInt(document.getElementById('warnA').value) || 0;
+        const wB = parseInt(document.getElementById('warnB').value) || 0;
+        for (let i = 0; i < pattern.length; i++) {
+            if (myId !== activeRunId) { sendZeroImmediate(); return; }
+            const isLong = (pattern[i] === 'L');
+            const durMs = isLong ? 550 : 180;
+            if (withAudio) playBeep(isLong ? 540 : 760, durMs / 1000, 'sine');
+            setOutput(wA, wB, 'signal');
+            await sleep(durMs);
+            setOutput(0, 0, 'off');
+            if (i < pattern.length - 1) await sleep(280);
+        }
+    }
+
+    async function previewMorse(cmdKey) {
+        if (isRunning || isCalibrating) return;
+        stopAllTests();
+        startBleLoop();
+        const myId = activeRunId;
+        isPreviewingMorse = true;
+        const info = CMD_INFO[cmdKey];
+        log(`⚡ Тест морзянки [${info.morseStr}] -> ${info.label}`, '#00e5ff');
+        await deliverMorseSignal(myId, info.morse, true);
+        isPreviewingMorse = false;
+    }
+
+    async function captureAveragedPose(myId, voiceText, waitSec) {
+        speak(voiceText);
+        setDisplay('КАЛІБРУВАННЯ', 'var(--yellow)', voiceText.toUpperCase(), 'var(--yellow)', `Займіть позу (${waitSec}с)...`);
+        await sleep(waitSec * 1000);
+        if (myId !== activeRunId) return null;
+
+        let sum = { x: 0, y: 0, z: 0 }, samples = 0;
+        for (let i = 0; i < 15; i++) {
+            if (myId !== activeRunId) return null;
+            if (i % 5 === 0) playBeep(720, 0.09, 'sine');
+            if (smoothG) { sum.x += smoothG.x; sum.y += smoothG.y; sum.z += smoothG.z; samples++; }
+            await sleep(100);
+        }
+        return (myId === activeRunId && samples > 0) ? normalize(sum) : null;
+    }
+
+    function skipVerification() { skipVerifyFlag = true; }
+
+    async function waitAndVerifyPose(myId, voiceText, label, getTargetVec) {
+        speak(voiceText);
+        setDisplay('ПЕРЕВІРКА', 'var(--accent)', label, 'var(--yellow)', 'Тримайте позу 1 с...');
+        let holdTicks = 0;
+        const tol = parseFloat(document.getElementById('angleTol').value) || 22;
+        while (myId === activeRunId && !skipVerifyFlag) {
+            const ang = angleBetween(smoothG, getTargetVec());
+            if (ang !== null && ang <= tol) {
+                holdTicks++;
+                if (holdTicks >= 8) {
+                    playBeep(880, 0.12, 'sine');
+                    document.body.classList.add('ok-flash');
+                    setTimeout(() => document.body.classList.remove('ok-flash'), 180);
+                    return true;
+                }
+            } else holdTicks = 0;
+            await sleep(100);
+        }
+        return false;
+    }
+
+    async function startAutoCalibrationFlow(withVerify = true) {
+        activeRunId++;
+        const myId = activeRunId;
+        isCalibrating = true;
+        skipVerifyFlag = false;
+        stopSessionTimersOnly();
+        await ensureSensorsStarted();
+        await requestWakeLock();
+        startBleLoop();
+
+        document.getElementById('btnStart').disabled = true;
+        document.getElementById('btnAutoCal').disabled = true;
+
+        if (withVerify) {
+            speak('Калібрування. Закріпіть телефон на грудях.');
+            setDisplay('ПІДГОТОВКА', 'var(--accent)', 'ОДЯГНІТЬ ТЕЛЕФОН', 'var(--accent)', 'Старт через 4 с...');
+            await sleep(4000);
+            if (myId !== activeRunId) return;
+        }
+        if (!smoothG) { alert('Немає даних датчиків! Відкрийте сторінку через HTTPS.'); stopEverything(); return; }
+
+        vecVertical = await captureAveragedPose(myId, 'Займіть вертикальне положення', 3.5);
+        if (myId !== activeRunId || !vecVertical) return;
+        speak('Прийнято'); await sleep(1200); if (myId !== activeRunId) return;
+
+        while (myId === activeRunId) {
+            vecHorizontal = await captureAveragedPose(myId, 'Займіть горизонтальне положення', 5);
+            if (myId !== activeRunId || !vecHorizontal) return;
+            if (angleBetween(vecVertical, vecHorizontal) >= 55) { speak('Прийнято'); break; }
+            speak('Помилка! Різниця замала. Повторіть горизонтальне положення');
+            playBeep(300, 0.35, 'sawtooth');
+            await sleep(3000);
+        }
+        if (myId !== activeRunId) return;
+
+        recomputeBowVector();
+        await sleep(1200);
+        if (myId !== activeRunId) return;
+
+        if (withVerify) {
+            document.getElementById('btnSkipVerify').style.display = 'inline-block';
+            await waitAndVerifyPose(myId, 'Перевірка. Вертикально', 'ПЕРЕВІРКА: ВЕРТИКАЛЬ', () => vecVertical);
+            if (myId === activeRunId && !skipVerifyFlag) await waitAndVerifyPose(myId, 'Горизонтально', 'ПЕРЕВІРКА: ГОРИЗОНТАЛЬ', () => vecHorizontal);
+            if (myId === activeRunId && !skipVerifyFlag) await waitAndVerifyPose(myId, 'Уклін', 'ПЕРЕВІРКА: УКЛІН', () => vecBow);
+            if (myId !== activeRunId) return;
+            document.getElementById('btnSkipVerify').style.display = 'none';
+            speak('Калібрування підтверджено');
+        }
+
+        isCalibrating = false;
+        setDisplay('ГОТОВО', 'var(--green)', 'КАЛІБРОВАНО', 'var(--green)', 'Натисніть «Старт тренування»');
+        document.getElementById('calStatus').innerHTML = '<span style="color:var(--green)">✅ Готово до роботи!</span>';
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('btnAutoCal').disabled = false;
+    }
+
+    function stopSessionTimersOnly() {
+        isRunning = false; inGracePeriod = false; currentCmd = null; freezeAnchorVec = null;
+        if (checkInterval) { clearInterval(checkInterval); checkInterval = null; }
+        if (sessionTimerId) { clearTimeout(sessionTimerId); sessionTimerId = null; }
+    }
+
+    function stopEverything() {
+        activeRunId++;
+        const wasRunning = isRunning;
+        if (wasRunning) log('⛔ Сесію зупинено.', '#ffea00');
+        else log('⛔ Зупинено.', '#ffea00');
+
+        isCalibrating = false;
+        isPreviewingMorse = false;
+        stopSessionTimersOnly();
+        sendZeroImmediate();
+        releaseWakeLock();
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+        updateLockLayout(false);
+        document.getElementById('btnSkipVerify').style.display = 'none';
+        document.getElementById('btnAutoCal').disabled = false;
+        document.getElementById('btnStart').disabled = !(vecVertical && vecHorizontal);
+        if (wasRunning) document.getElementById('btnDownloadReport').style.display = 'inline-block';
+        setDisplay('ЗУПИНЕНО', 'var(--muted)', 'СТОП', 'var(--red)', 'Налаштування розблоковано');
+    }
+
+    function finishSessionByTimer(maxMin) {
+        activeRunId++;
+        log(`⏰ Сесію автоматично завершено (${maxMin} хв).`, '#00e676');
+        isCalibrating = false;
+        isPreviewingMorse = false;
+        stopSessionTimersOnly();
+        sendZeroImmediate();
+        releaseWakeLock();
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+        updateLockLayout(false);
+        document.getElementById('btnSkipVerify').style.display = 'none';
+        document.getElementById('btnAutoCal').disabled = false;
+        document.getElementById('btnStart').disabled = !(vecVertical && vecHorizontal);
+        document.getElementById('btnDownloadReport').style.display = 'inline-block';
+
+        playBeep(660, 0.15, 'sine');
+        setTimeout(() => playBeep(880, 0.25, 'sine'), 180);
+        speak('Час тренування вичерпано. Сесію завершено');
+        setDisplay('ЗАВЕРШЕНО', 'var(--green)', 'ЧАС ВИЧЕРПАНО', 'var(--green)', `Сесію (${maxMin} хв) автоматично завершено`);
+    }
+
+    function pickWeightedCommand() {
+        const pool = [];
+        CMD_KEYS.forEach(k => {
+            const w = Math.max(0, parseInt(document.getElementById('w_' + k).value) || 0);
+            if (w > 0 && k !== currentCmd) {
+                for (let i = 0; i < w; i++) pool.push(k);
+            }
+        });
+        if (pool.length === 0) {
+            for (const k of CMD_KEYS) {
+                if ((parseInt(document.getElementById('w_' + k).value) || 0) > 0) return k;
+            }
+            return null;
+        }
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function isPoseCorrectNow(cmdKey) {
+        const tol = parseFloat(document.getElementById('angleTol').value) || 22;
+        if (cmdKey === 'VERTICAL') return (angleBetween(smoothG, vecVertical) ?? 999) <= tol;
+        if (cmdKey === 'HORIZONTAL') return (angleBetween(smoothG, vecHorizontal) ?? 999) <= tol;
+        if (cmdKey === 'BOW') return (angleBetween(smoothG, vecBow) ?? 999) <= tol;
+        return false;
+    }
+
+    async function startSession() {
+        if (!pickWeightedCommand()) { alert('Увімкніть хоча б одну команду (вага > 0)!'); return; }
+
+        activeRunId++;
+        const myId = activeRunId;
+        await ensureSensorsStarted();
+        await requestWakeLock();
+        startBleLoop();
+        stopAllTests();
+
+        isRunning = true; isPreviewingMorse = false;
+        cmdCounter = 0; warnCounter = 0; failCounter = 0; consecutiveFails = 0;
+        sessionLog = [`=== ЗВІТ КІБЕР-ТРЕНЕРА (${new Date().toLocaleString()}) ===`];
+
+        document.getElementById('cmdCounter').innerText = '0';
+        document.getElementById('warnCount').innerText = '0';
+        document.getElementById('failCount').innerText = '0';
+        document.getElementById('btnDownloadReport').style.display = 'none';
+
+        updateLockLayout(true);
+        if (checkInterval) clearInterval(checkInterval);
+        checkInterval = setInterval(monitorTick, 100);
+
+        if (sessionTimerId) { clearTimeout(sessionTimerId); sessionTimerId = null; }
+        const maxMin = parseFloat(document.getElementById('sessionMaxMin').value) || 0;
+        if (maxMin > 0) {
+            const maxMs = Math.round(maxMin * 60 * 1000);
+            sessionTimerId = setTimeout(() => {
+                if (myId === activeRunId && isRunning) finishSessionByTimer(maxMin);
+            }, maxMs);
+            log(`⏰ Таймер авто-завершення: ${maxMin} хв`, '#00e5ff');
+        }
+
+        log('▶ Бойове тренування розпочато!', '#00e676');
+        runCommandLoop(myId);
+    }
+
+    async function runCommandLoop(myId) {
+        while (myId === activeRunId && isRunning) {
+            if (consecutiveFails >= 3) {
+                consecutiveFails = 0;
+                inGracePeriod = true;
+                currentCmd = 'FREE';
+                sendZeroImmediate();
+                speak('Три провали поспіль. Аварійна пауза двадцять секунд');
+                setDisplay('🛡 АНТИ-ПЕТЛЯ', 'var(--accent)', 'ВІЛЬНО (ПАУЗА)', 'var(--accent)', 'Перепочиньте та поправте кріплення');
+                log('🛡 Спрацював захист (3 провали поспіль): 20с безпечної паузи.', '#00e5ff');
+                await sleep(20000);
+                if (myId !== activeRunId || !isRunning) return;
+            }
+
+            const recalN = parseInt(document.getElementById('recalEveryN').value) || 0;
+            if (recalN > 0 && cmdCounter > 0 && cmdCounter % recalN === 0) {
+                inGracePeriod = true; currentCmd = null; sendZeroImmediate();
+                speak('Технічна пауза. Оновлення калібрування');
+                log('🔄 Періодичне оновлення калібрування...', '#ffea00');
+                await sleep(2200);
+                if (myId !== activeRunId) return;
+
+                const newV = await captureAveragedPose(myId, 'Займіть вертикальне положення', 3.5);
+                if (myId !== activeRunId || !newV) return;
+                speak('Прийнято'); await sleep(1000); if (myId !== activeRunId) return;
+                const newH = await captureAveragedPose(myId, 'Займіть горизонтальне положення', 4.5);
+                if (myId !== activeRunId || !newH) return;
+                if (angleBetween(newV, newH) >= 55) {
+                    vecVertical = newV; vecHorizontal = newH; recomputeBowVector();
+                    speak('Калібрування оновлено');
+                }
+                await sleep(1500);
+                if (myId !== activeRunId) return;
+            }
+
+            currentCmd = pickWeightedCommand();
+            cmdCounter++;
+            document.getElementById('cmdCounter').innerText = cmdCounter;
+            const info = CMD_INFO[currentCmd];
+
+            const annMode = document.getElementById('announceMode').value;
+            const learnLim = parseInt(document.getElementById('learnCount').value) || 7;
+            let effectiveMode = annMode;
+            if (annMode === 'LEARN_SECRET') {
+                if (cmdCounter === learnLim + 1) {
+                    speak('Перехід у таємний режим!');
+                    log('🕵️ Активовано ТАЄМНИЙ РЕЖИМ (тільки номери + Морзе)!', '#ffea00');
+                    await sleep(2000);
+                    if (myId !== activeRunId) return;
+                }
+                effectiveMode = (cmdCounter <= learnLim) ? 'LEARN_WITH_TEXT' : 'SECRET';
+            }
+
+            inGracePeriod = true;
+            commandCancelled = false;
+            badPoseTicks = 0; stillTicks = 0; strikeCount = 0; rampProgress = 0; freezeAnchorVec = null;
+            sendZeroImmediate();
+
+            const useMorseAudio = (document.getElementById('punishMode').value === 'BEEP');
+
+            if (effectiveMode === 'SUPER_SECRET') {
+                setDisplay('⚡ СУПЕР-ТАЄМНИЙ МОРЗЕ', 'var(--accent)', 'ТАКТИЛЬНИЙ СИГНАЛ', 'var(--accent)', 'Розпізнайте код на дотик...');
+                log(`⚡ #${cmdCounter} [Морзе ${info.morseStr} -> ${info.label}]`, '#00e5ff');
+            } else if (effectiveMode === 'SECRET') {
+                setDisplay('🕵️ ТАЄМНИЙ РЕЖИМ', 'var(--yellow)', `ПОЗИЦІЯ №${info.code}`, 'var(--yellow)', 'Виконайте таємну команду');
+                speak(`Позиція ${info.code}`);
+                log(`🕵️ #${cmdCounter} Позиція №${info.code} [${info.morseStr}] (${info.label})`, '#00e5ff');
+            } else if (effectiveMode === 'LEARN_WITH_TEXT') {
+                setDisplay('🎓 НАВЧАННЯ', 'var(--accent)', `№${info.code}: ${info.label}`, 'var(--yellow)', `${info.sub} • Морзе: ${info.morseStr}`);
+                speak(`Номер ${info.code}: ${info.label}`);
+                log(`🎓 #${cmdCounter} №${info.code}: ${info.label} [${info.morseStr}]`, '#00e5ff');
+            } else {
+                setDisplay('📢 КОМАНДА', 'var(--yellow)', info.label, 'var(--yellow)', `${info.sub} • Морзе: ${info.morseStr}`);
+                speak(info.label);
+                log(`📢 #${cmdCounter} ${info.label} [${info.morseStr}]`, '#00e5ff');
+            }
+
+            // Кожна команда завжди супроводжується кодом Морзе
+            await deliverMorseSignal(myId, info.morse, useMorseAudio);
+            if (myId !== activeRunId || !isRunning) return;
+
+            let graceSec = parseFloat(document.getElementById('graceSec').value) || 4.5;
+            if (currentCmd === 'FREEZE') graceSec = parseFloat(document.getElementById('freezeGraceSec').value) || 1.2;
+            else if (currentCmd === 'FREE') graceSec = 0.4;
+            else if (currentCmd === 'SLOW') graceSec = 2.0;
+            else if (currentCmd === 'MOVE') graceSec = 3.0;
+
+            const graceMs = graceSec * 1000;
+            let poseHoldTicks = 0;
+            let lockedEarly = false;
+
+            for (let elapsed = 0; elapsed < graceMs; elapsed += 100) {
+                if (myId !== activeRunId || !isRunning) return;
+                if (info.isPose && elapsed >= 500) {
+                    if (isPoseCorrectNow(currentCmd)) {
+                        poseHoldTicks++;
+                        if (poseHoldTicks >= 4) {
+                            lockedEarly = true;
+                            if (effectiveMode !== 'SUPER_SECRET') speak('Добре!');
+                            else if (useMorseAudio) playBeep(780, 0.1, 'sine');
+                            break;
+                        }
+                    } else poseHoldTicks = 0;
+                }
+                await sleep(100);
+            }
+            if (myId !== activeRunId || !isRunning) return;
+
+            if (currentCmd === 'FREEZE' && smoothG) freezeAnchorVec = { ...smoothG };
+            inGracePeriod = false;
+
+            const durSec = (currentCmd === 'FREE')
+                ? (parseInt(document.getElementById('freeDurSec').value) || 35)
+                : (parseInt(document.getElementById('cmdDurSec').value) || 14);
+
+            if (currentCmd === 'FREE') {
+                const fTitle = (effectiveMode === 'SUPER_SECRET') ? 'СИГНАЛ: • — •' : info.label;
+                setDisplay('🌿 ВІДПОЧИНОК', 'var(--green)', fTitle, 'var(--green)', `Триває ${durSec} с`);
+            } else {
+                if (!lockedEarly && currentCmd !== 'FREEZE' && effectiveMode !== 'SUPER_SECRET') playBeep(520, 0.08, 'sine');
+                const dispTitle = effectiveMode === 'SUPER_SECRET'
+                    ? 'ШИФР ПРИЙНЯТО'
+                    : (effectiveMode === 'SECRET' ? `ПОЗИЦІЯ №${info.code}` : info.label);
+                setDisplay('👁 КОНТРОЛЬ АКТИВНИЙ!', 'var(--green)', dispTitle, 'var(--green)', `Утримуйте ${durSec} с`);
+            }
+
+            for (let t = 0; t < durSec * 1000; t += 100) {
+                if (myId !== activeRunId || !isRunning) return;
+                if (commandCancelled) break;
+                await sleep(100);
+            }
+
+            sendZeroImmediate();
+            if (!commandCancelled) consecutiveFails = 0;
+            else {
+                inGracePeriod = true;
+                await sleep(2500);
+            }
+        }
+    }
+
+    function cancelCommandWithFinalStrike(reason) {
+        if (commandCancelled) return;
+        commandCancelled = true;
+        inGracePeriod = true;
+        failCounter++;
+        consecutiveFails++;
+        document.getElementById('failCount').innerText = failCounter;
+
+        const pMode = document.getElementById('punishMode').value;
+        const sA = parseInt(document.getElementById('strongA').value) || 0;
+        const sB = parseInt(document.getElementById('strongB').value) || 0;
+
+        document.body.classList.add('shock-flash');
+        playBeep(110, 0.45, 'sawtooth');
+        if (pMode !== 'BEEP') setOutput(sA, sB, 'shock');
+
+        setDisplay('💥 ПРОВАЛ КОМАНДИ!', 'var(--red)', 'ВІДМІНА', 'var(--red)', reason);
+        if (document.getElementById('announceMode').value !== 'SUPER_SECRET') speak('Провал. Команду скасовано');
+        log(`💥 ПРОВАЛ (${reason}) -> СИЛЬНИЙ УДАР і відміна команди!`, '#ff1744');
+
+        setTimeout(() => {
+            document.body.classList.remove('shock-flash');
+            sendZeroImmediate();
+        }, 550);
+    }
+
+    function issueStepWarning(reason) {
+        if (violationCooldown > 0 || commandCancelled) return;
+        strikeCount++;
+        if (strikeCount >= 3) {
+            cancelCommandWithFinalStrike(reason);
+            return;
+        }
+        violationCooldown = 18;
+        warnCounter++;
+        document.getElementById('warnCount').innerText = warnCounter;
+
+        const pMode = document.getElementById('punishMode').value;
+        const wA = parseInt(document.getElementById('warnA').value) || 0;
+        const wB = parseInt(document.getElementById('warnB').value) || 0;
+
+        playBeep(920, 0.2, 'square');
+        document.body.classList.add('shock-flash');
+        if (pMode !== 'BEEP') setOutput(wA, wB, 'signal');
+        log(`⚠ Попередження ${strikeCount}/2: ${reason}`, '#ffea00');
+
+        setTimeout(() => {
+            document.body.classList.remove('shock-flash');
+            if (waveMode === 'signal') setOutput(0, 0, 'off');
+        }, 280);
+    }
+
+    function monitorTick() {
+        if (!isRunning || inGracePeriod || !smoothG || !currentCmd || commandCancelled) return;
+        if (violationCooldown > 0) violationCooldown--;
+
+        const pMode = document.getElementById('punishMode').value;
+        const tol = parseFloat(document.getElementById('angleTol').value) || 22;
+        const fAngleTol = parseFloat(document.getElementById('freezeAngleTol').value) || 7;
+        const freezeT = parseFloat(document.getElementById('freezeThresh').value) || 0.75;
+        const slowT = parseFloat(document.getElementById('slowThresh').value) || 2.4;
+        const moveMinT = parseFloat(document.getElementById('moveMinThresh').value) || 0.30;
+
+        let violatedReason = null;
+        const isPoseCmd = CMD_INFO[currentCmd].isPose;
+
+        if (currentCmd === 'VERTICAL') {
+            const ang = angleBetween(smoothG, vecVertical);
+            if (ang > tol) badPoseTicks++; else badPoseTicks = 0;
+            if (badPoseTicks >= 3) violatedReason = `Не вертикально (${ang.toFixed(0)}°)`;
+        } else if (currentCmd === 'HORIZONTAL') {
+            const ang = angleBetween(smoothG, vecHorizontal);
+            if (ang > tol) badPoseTicks++; else badPoseTicks = 0;
+            if (badPoseTicks >= 3) violatedReason = `Не горизонтально (${ang.toFixed(0)}°)`;
+        } else if (currentCmd === 'BOW') {
+            const ang = angleBetween(smoothG, vecBow);
+            if (ang > tol) badPoseTicks++; else badPoseTicks = 0;
+            if (badPoseTicks >= 3) violatedReason = `Неправильний уклін (${ang.toFixed(0)}°)`;
+        } else if (currentCmd === 'FREEZE') {
+            const drift = freezeAnchorVec ? angleBetween(smoothG, freezeAnchorVec) : 0;
+            if (drift > fAngleTol) violatedReason = `Зміна кута на ЗАМРИ (${drift.toFixed(1)}°)`;
+            else if (smoothMotion > freezeT) violatedReason = `Рух на ЗАМРИ (${smoothMotion.toFixed(2)})`;
+        } else if (currentCmd === 'SLOW') {
+            if (smoothMotion > slowT) violatedReason = `Занадто різко (${smoothMotion.toFixed(2)})`;
+        } else if (currentCmd === 'MOVE') {
+            if (smoothMotion < moveMinT) {
+                stillTicks++;
+                if (stillTicks >= 20) violatedReason = 'Зупинка під час руху';
+            } else stillTicks = 0;
+        }
+
+        if (pMode === 'RAMP' && isPoseCmd) {
+            if (violatedReason) {
+                rampProgress = Math.min(1, rampProgress + 0.022);
+                const wA = parseInt(document.getElementById('warnA').value) || 0;
+                const sA = parseInt(document.getElementById('strongA').value) || 0;
+                const wB = parseInt(document.getElementById('warnB').value) || 0;
+                const sB = parseInt(document.getElementById('strongB').value) || 0;
+                const curA = sA > 0 ? Math.round(wA + rampProgress * Math.max(0, sA - wA)) : 0;
+                const curB = sB > 0 ? Math.round(wB + rampProgress * Math.max(0, sB - wB)) : 0;
+                setOutput(curA, curB, 'ramp');
+
+                if (rampProgress >= 1) cancelCommandWithFinalStrike(violatedReason);
+            } else {
+                if (rampProgress > 0) { rampProgress = 0; setOutput(0, 0, 'off'); }
+            }
+        } else if (violatedReason) {
+            if (pMode === 'BEEP') {
+                if (violationCooldown === 0) {
+                    violationCooldown = 10;
+                    warnCounter++;
+                    document.getElementById('warnCount').innerText = warnCounter;
+                    playBeep(960, 0.22, 'square');
+                    document.body.classList.add('shock-flash');
+                    setTimeout(() => document.body.classList.remove('shock-flash'), 180);
+                    log(`🔊 ПІК: ${violatedReason}`, '#ff1744');
+                }
+            } else {
+                issueStepWarning(violatedReason);
+            }
+        }
+    }
+
+    function downloadReport() {
+        const blob = new Blob([sessionLog.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `trainer-log-${new Date().toISOString().slice(0,16).replace('T','_')}.txt`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const last = localStorage.getItem('trainer_coyote_last_profile') || 'Базовий';
+        renderProfilesDropdown(last);
+        loadSelectedProfile();
+        updateConnectionBadges();
+        startBleLoop();
+    });
+</script>
+</body>
+</html>
